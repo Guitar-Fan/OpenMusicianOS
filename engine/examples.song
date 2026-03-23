@@ -1,0 +1,19 @@
+# OpenMusicianOS custom notation
+TEMPO 120
+
+TRACK lead
+C4 1
+E4 1
+G4 2
+REST 1
+G4 1
+E4 1
+C4 2
+ENDTRACK
+
+TRACK bass
+C2 2
+C2 2
+G1 2
+G1 2
+ENDTRACK

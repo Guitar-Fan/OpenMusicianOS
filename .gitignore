@@ -1,0 +1,7 @@
+build/
+.deps/
+
+*.wav
+*.iso
+
+.DS_Store
