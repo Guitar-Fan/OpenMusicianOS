@@ -37,6 +37,7 @@ qemu-system-aarch64 \
   -M virt \
   -cpu cortex-a57 \
   -m 1024 \
+  -boot order=d,menu=on \
   -serial stdio \
   -display gtk,gl=off \
   -device virtio-gpu-pci \

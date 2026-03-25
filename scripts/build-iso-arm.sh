@@ -19,40 +19,26 @@ for cmd in "${CC}" "${LD}" "${OBJCOPY}" xorriso mformat mmd mcopy dd; do
 	fi
 done
 
-if [[ ! -f /usr/include/efi/efi.h ]]; then
-	echo "Missing gnu-efi headers. Install package: gnu-efi"
-	exit 1
-fi
-
 mkdir -p "${BUILD_DIR}" "${ISO_ROOT}/EFI/BOOT"
 
-CRT0="/usr/lib/crt0-efi-aarch64.o"
-LDS="/usr/lib/elf_aarch64_efi.lds"
-if [[ ! -f "${CRT0}" || ! -f "${LDS}" ]]; then
-	echo "Missing GNU-EFI ARM64 objects."
-	echo "Expected: ${CRT0} and ${LDS}"
-	echo "Install package: gnu-efi"
-	exit 1
-fi
-
 "${CC}" \
-	-I/usr/include/efi \
-	-I/usr/include/efi/aarch64 \
 	-fpic \
 	-ffreestanding \
 	-fshort-wchar \
+	-fno-stack-protector \
+	-nostdlib \
 	-Wall -Wextra -O2 \
 	-c "${ROOT_DIR}/kernel/src/efi_main.c" \
 	-o "${BUILD_DIR}/efi_main.o"
 
 "${LD}" \
 	-nostdlib \
+	-e efi_main \
 	-znocombreloc \
-	-T "${LDS}" \
-	"${CRT0}" \
+	-shared \
+	-Bsymbolic \
 	"${BUILD_DIR}/efi_main.o" \
-	-o "${BUILD_DIR}/bootaa64.so" \
-	-lgnuefi -lefi
+	-o "${BUILD_DIR}/bootaa64.so"
 
 "${OBJCOPY}" \
 	-j .text -j .sdata -j .data -j .dynamic -j .dynsym \
@@ -71,6 +57,7 @@ xorriso -as mkisofs \
 	-R -J \
 	-e EFI/BOOT/efiboot.img \
 	-no-emul-boot \
+	-isohybrid-gpt-basdat \
 	-o "${OUT_ISO}" \
 	"${ISO_ROOT}" >/dev/null
 

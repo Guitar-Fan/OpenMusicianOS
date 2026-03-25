@@ -1,7 +1,228 @@
-#include <efi.h>
-#include <efilib.h>
+// Minimal self-contained UEFI app for AArch64.
+// This avoids distro-specific gnu-efi ARM headers and links.
 
-#include <eficon.h>
+#include <stdint.h>
+#include <stddef.h>
+
+typedef uint64_t UINT64;
+typedef uint32_t UINT32;
+typedef uint16_t UINT16;
+typedef uint8_t UINT8;
+typedef int64_t INT64;
+typedef int32_t INT32;
+typedef uint64_t UINTN;
+typedef UINT16 CHAR16;
+typedef char CHAR8;
+typedef int16_t INT16;
+typedef UINT64 EFI_STATUS;
+typedef void* EFI_HANDLE;
+typedef uint8_t BOOLEAN;
+
+#define EFI_SUCCESS 0
+#define EFI_UNSUPPORTED 0x8000000000000003ULL
+#define EFI_ERROR(x) (((x) & (1ULL << 63)) != 0)
+#define TRUE 1
+#define FALSE 0
+
+typedef struct {
+  UINT32 Data1;
+  UINT16 Data2;
+  UINT16 Data3;
+  UINT8 Data4[8];
+} EFI_GUID;
+
+typedef struct {
+  UINT16 ScanCode;
+  CHAR16 UnicodeChar;
+} EFI_INPUT_KEY;
+
+typedef struct {
+  UINTN MaxMode;
+  UINTN Mode;
+  void* ModeData;
+  UINTN CursorColumn;
+  UINTN CursorRow;
+  BOOLEAN CursorVisible;
+} SIMPLE_TEXT_OUTPUT_MODE;
+
+typedef struct SIMPLE_TEXT_INPUT_PROTOCOL SIMPLE_TEXT_INPUT_PROTOCOL;
+typedef EFI_STATUS (*EFI_INPUT_RESET)(SIMPLE_TEXT_INPUT_PROTOCOL*, BOOLEAN);
+typedef EFI_STATUS (*EFI_INPUT_READ_KEY)(SIMPLE_TEXT_INPUT_PROTOCOL*, EFI_INPUT_KEY*);
+
+struct SIMPLE_TEXT_INPUT_PROTOCOL {
+  EFI_INPUT_RESET Reset;
+  EFI_INPUT_READ_KEY ReadKeyStroke;
+  void* WaitForKey;
+};
+
+typedef struct SIMPLE_TEXT_OUTPUT_PROTOCOL SIMPLE_TEXT_OUTPUT_PROTOCOL;
+typedef EFI_STATUS (*EFI_TEXT_RESET)(SIMPLE_TEXT_OUTPUT_PROTOCOL*, BOOLEAN);
+typedef EFI_STATUS (*EFI_TEXT_STRING)(SIMPLE_TEXT_OUTPUT_PROTOCOL*, CHAR16*);
+
+struct SIMPLE_TEXT_OUTPUT_PROTOCOL {
+  EFI_TEXT_RESET Reset;
+  EFI_TEXT_STRING OutputString;
+  void* TestString;
+  void* QueryMode;
+  void* SetMode;
+  void* SetAttribute;
+  void* ClearScreen;
+  void* SetCursorPosition;
+  void* EnableCursor;
+  SIMPLE_TEXT_OUTPUT_MODE* Mode;
+};
+
+typedef struct {
+  UINT64 Signature;
+  UINT32 Revision;
+  UINT32 HeaderSize;
+  UINT32 CRC32;
+  UINT32 Reserved;
+} EFI_TABLE_HEADER;
+
+typedef struct EFI_BOOT_SERVICES EFI_BOOT_SERVICES;
+typedef EFI_STATUS (*EFI_LOCATE_PROTOCOL)(EFI_GUID*, void*, void**);
+typedef EFI_STATUS (*EFI_STALL)(UINTN);
+
+struct EFI_BOOT_SERVICES {
+  EFI_TABLE_HEADER Hdr;
+  void* RaiseTPL;
+  void* RestoreTPL;
+  void* AllocatePages;
+  void* FreePages;
+  void* GetMemoryMap;
+  void* AllocatePool;
+  void* FreePool;
+  void* CreateEvent;
+  void* SetTimer;
+  void* WaitForEvent;
+  void* SignalEvent;
+  void* CloseEvent;
+  void* CheckEvent;
+  void* InstallProtocolInterface;
+  void* ReinstallProtocolInterface;
+  void* UninstallProtocolInterface;
+  void* HandleProtocol;
+  void* Reserved;
+  void* RegisterProtocolNotify;
+  void* LocateHandle;
+  void* LocateDevicePath;
+  void* InstallConfigurationTable;
+  void* LoadImage;
+  void* StartImage;
+  void* Exit;
+  void* UnloadImage;
+  void* ExitBootServices;
+  void* GetNextMonotonicCount;
+  EFI_STALL Stall;
+  void* SetWatchdogTimer;
+  void* ConnectController;
+  void* DisconnectController;
+  void* OpenProtocol;
+  void* CloseProtocol;
+  void* OpenProtocolInformation;
+  void* ProtocolsPerHandle;
+  void* LocateHandleBuffer;
+  EFI_LOCATE_PROTOCOL LocateProtocol;
+};
+
+typedef struct {
+  UINT64 RedMask;
+  UINT64 GreenMask;
+  UINT64 BlueMask;
+  UINT64 ReservedMask;
+} EFI_PIXEL_BITMASK;
+
+typedef enum {
+  PixelRedGreenBlueReserved8BitPerColor,
+  PixelBlueGreenRedReserved8BitPerColor,
+  PixelBitMask,
+  PixelBltOnly,
+  PixelFormatMax
+} EFI_GRAPHICS_PIXEL_FORMAT;
+
+typedef struct {
+  UINT32 Version;
+  UINT32 HorizontalResolution;
+  UINT32 VerticalResolution;
+  EFI_GRAPHICS_PIXEL_FORMAT PixelFormat;
+  EFI_PIXEL_BITMASK PixelInformation;
+  UINT32 PixelsPerScanLine;
+} EFI_GRAPHICS_OUTPUT_MODE_INFORMATION;
+
+typedef struct {
+  UINT32 MaxMode;
+  UINT32 Mode;
+  EFI_GRAPHICS_OUTPUT_MODE_INFORMATION* Info;
+  UINTN SizeOfInfo;
+  UINT64 FrameBufferBase;
+  UINTN FrameBufferSize;
+} EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE;
+
+typedef struct EFI_GRAPHICS_OUTPUT_PROTOCOL EFI_GRAPHICS_OUTPUT_PROTOCOL;
+struct EFI_GRAPHICS_OUTPUT_PROTOCOL {
+  void* QueryMode;
+  void* SetMode;
+  void* Blt;
+  EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE* Mode;
+};
+
+typedef struct {
+  INT64 RelativeMovementX;
+  INT64 RelativeMovementY;
+  INT64 RelativeMovementZ;
+  BOOLEAN LeftButton;
+  BOOLEAN RightButton;
+} EFI_SIMPLE_POINTER_STATE;
+
+typedef struct {
+  UINT64 ResolutionX;
+  UINT64 ResolutionY;
+  UINT64 ResolutionZ;
+  BOOLEAN LeftButton;
+  BOOLEAN RightButton;
+} EFI_SIMPLE_POINTER_MODE;
+
+typedef struct EFI_SIMPLE_POINTER_PROTOCOL EFI_SIMPLE_POINTER_PROTOCOL;
+typedef EFI_STATUS (*EFI_SIMPLE_POINTER_RESET)(EFI_SIMPLE_POINTER_PROTOCOL*, BOOLEAN);
+typedef EFI_STATUS (*EFI_SIMPLE_POINTER_GET_STATE)(EFI_SIMPLE_POINTER_PROTOCOL*, EFI_SIMPLE_POINTER_STATE*);
+
+struct EFI_SIMPLE_POINTER_PROTOCOL {
+  EFI_SIMPLE_POINTER_RESET Reset;
+  EFI_SIMPLE_POINTER_GET_STATE GetState;
+  void* WaitForInput;
+  EFI_SIMPLE_POINTER_MODE* Mode;
+};
+
+typedef struct {
+  EFI_TABLE_HEADER Hdr;
+  CHAR16* FirmwareVendor;
+  UINT32 FirmwareRevision;
+  EFI_HANDLE ConsoleInHandle;
+  SIMPLE_TEXT_INPUT_PROTOCOL* ConIn;
+  EFI_HANDLE ConsoleOutHandle;
+  SIMPLE_TEXT_OUTPUT_PROTOCOL* ConOut;
+  EFI_HANDLE StandardErrorHandle;
+  SIMPLE_TEXT_OUTPUT_PROTOCOL* StdErr;
+  void* RuntimeServices;
+  EFI_BOOT_SERVICES* BootServices;
+  UINTN NumberOfTableEntries;
+  void* ConfigurationTable;
+} EFI_SYSTEM_TABLE;
+
+typedef struct {
+  UINT8 Blue;
+  UINT8 Green;
+  UINT8 Red;
+  UINT8 Reserved;
+} EFI_GRAPHICS_OUTPUT_BLT_PIXEL;
+
+static EFI_GUID kGopGuid = {0x9042a9de, 0x23dc, 0x4a38,
+                            {0x96, 0xfb, 0x7a, 0xde, 0xd0, 0x80, 0x51, 0x6a}};
+static EFI_GUID kMouseGuid = {0x31878c87, 0x0b75, 0x11d5,
+                              {0x9a, 0x4f, 0x00, 0x90, 0x27, 0x3f, 0xc1, 0x4d}};
+
+#define SCAN_ESC 0x0017
 
 typedef struct {
   UINT8 r;
@@ -34,6 +255,26 @@ typedef struct {
 static GuiContext g_gui = {0};
 static MouseContext g_mouse = {0};
 static AudioContext g_audio = {0};
+static EFI_SYSTEM_TABLE* g_st = NULL;
+
+static CHAR16* ws(const char* s) {
+  static CHAR16 buf[256];
+  UINTN i = 0;
+  while (s[i] != '\0' && i < 254) {
+    buf[i] = (CHAR16)s[i];
+    ++i;
+  }
+  buf[i++] = '\r';
+  buf[i++] = '\n';
+  buf[i] = 0;
+  return buf;
+}
+
+static void log_line(const char* s) {
+  if (g_st && g_st->ConOut && g_st->ConOut->OutputString) {
+    g_st->ConOut->OutputString(g_st->ConOut, ws(s));
+  }
+}
 
 static const UINT8 kFontSpace[8] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 static const UINT8 kFontH[8] = {0x42, 0x42, 0x42, 0x7E, 0x42, 0x42, 0x42, 0x00};
@@ -169,9 +410,8 @@ static void clear_screen_gradient(void) {
 }
 
 static EFI_STATUS init_gui(EFI_SYSTEM_TABLE* st) {
-  EFI_GUID gop_guid = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
   EFI_GRAPHICS_OUTPUT_PROTOCOL* gop = NULL;
-  EFI_STATUS status = uefi_call_wrapper(st->BootServices->LocateProtocol, 3, &gop_guid, NULL, (void**)&gop);
+  EFI_STATUS status = st->BootServices->LocateProtocol(&kGopGuid, NULL, (void**)&gop);
   if (EFI_ERROR(status) || gop == NULL) {
     return EFI_UNSUPPORTED;
   }
@@ -185,14 +425,13 @@ static EFI_STATUS init_gui(EFI_SYSTEM_TABLE* st) {
 }
 
 static EFI_STATUS init_mouse(EFI_SYSTEM_TABLE* st) {
-  EFI_GUID mouse_guid = EFI_SIMPLE_POINTER_PROTOCOL_GUID;
   EFI_SIMPLE_POINTER_PROTOCOL* mouse = NULL;
-  EFI_STATUS status = uefi_call_wrapper(st->BootServices->LocateProtocol, 3, &mouse_guid, NULL, (void**)&mouse);
+  EFI_STATUS status = st->BootServices->LocateProtocol(&kMouseGuid, NULL, (void**)&mouse);
   if (EFI_ERROR(status) || mouse == NULL) {
     return EFI_UNSUPPORTED;
   }
 
-  uefi_call_wrapper(mouse->Reset, 2, mouse, TRUE);
+  mouse->Reset(mouse, 1);
   g_mouse.initialized = TRUE;
   g_mouse.protocol = mouse;
   g_mouse.x = (INT32)(g_gui.width / 2u);
@@ -218,12 +457,13 @@ static INT16 audio_next_sample(void) {
 }
 
 EFI_STATUS efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE* st) {
-  InitializeLib(image_handle, st);
+  (void)image_handle;
+  g_st = st;
 
-  Print(L"OpenMusicianOS ARM UEFI stage loaded.\r\n");
+  log_line("OpenMusicianOS ARM UEFI stage loaded.");
 
   if (EFI_ERROR(init_gui(st))) {
-    Print(L"GUI init failed (no GOP).\r\n");
+    log_line("GUI init failed (no GOP).");
     return EFI_UNSUPPORTED;
   }
 
@@ -243,7 +483,7 @@ EFI_STATUS efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE* st) {
 
   while (1) {
     EFI_INPUT_KEY key;
-    EFI_STATUS key_status = uefi_call_wrapper(st->ConIn->ReadKeyStroke, 2, st->ConIn, &key);
+    EFI_STATUS key_status = st->ConIn->ReadKeyStroke(st->ConIn, &key);
     if (!EFI_ERROR(key_status)) {
       if (key.ScanCode == SCAN_ESC) {
         break;
@@ -262,7 +502,7 @@ EFI_STATUS efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE* st) {
 
     if (g_mouse.initialized) {
       EFI_SIMPLE_POINTER_STATE state;
-      EFI_STATUS mouse_status = uefi_call_wrapper(g_mouse.protocol->GetState, 2, g_mouse.protocol, &state);
+      EFI_STATUS mouse_status = g_mouse.protocol->GetState(g_mouse.protocol, &state);
       if (!EFI_ERROR(mouse_status)) {
         g_mouse.x += (INT32)(state.RelativeMovementX / 2000);
         g_mouse.y -= (INT32)(state.RelativeMovementY / 2000);
@@ -286,7 +526,7 @@ EFI_STATUS efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE* st) {
     draw_cursor(g_mouse.x, g_mouse.y, cursor_color);
 
     (void)audio_next_sample();
-    uefi_call_wrapper(st->BootServices->Stall, 1, 16000);
+    st->BootServices->Stall(16000);
   }
 
   return EFI_SUCCESS;

@@ -78,6 +78,51 @@ QEMU helper script:
 bash scripts/run-iso-arm-qemu.sh
 ```
 
+## 5) Browser GUI testing in Codespaces (Desktop Lite + VNC)
+
+This is the easiest way to see the QEMU window in a browser tab.
+
+1. Rebuild the dev container after pulling latest changes.
+2. Wait for forwarded ports to appear.
+3. Open the forwarded `6080` port in browser (Desktop Lite noVNC UI).
+4. In the desktop terminal, run:
+
+```bash
+bash scripts/run-uefi-gui-browser.sh
+```
+
+Then open:
+
+```text
+http://localhost:6080/vnc_lite.html?autoconnect=1&path=websockify
+```
+
+This path boots UEFI and loads your `BOOTAA64.EFI` from a virtual EFI disk image,
+which is more reliable in headless/container setups than optical ISO boot detection.
+
+Notes:
+
+- `5901` is also exposed for direct VNC clients.
+- The Desktop Lite feature is configured in `.devcontainer/devcontainer.json`.
+
+Direct noVNC helper for kernel GUI (without UEFI stage):
+
+```bash
+bash scripts/run-kernel-arm-browser.sh
+```
+
+Then open:
+
+```text
+http://localhost:6080/vnc.html
+```
+
+Stop background GUI session:
+
+```bash
+bash scripts/stop-kernel-arm-browser.sh
+```
+
 For direct kernel bring-up debugging (without ISO), use:
 
 ```bash
@@ -91,6 +136,30 @@ From-scratch OS minimums:
 - [ ] Boots
 - [ ] Original project design
 - [ ] Prints `Hello World`
+
+## From Scratch requirement interpretation (from your notes)
+
+Short answer to your question:
+
+- Yes, an OS implemented as a UEFI application can still count as "from scratch" if your kernel logic, drivers, and system behavior are your own work.
+
+Practical requirements extracted from the discussion:
+
+- [ ] Boots successfully (any valid boot path is acceptable: UEFI app, GRUB chainload, etc.)
+- [ ] Is meaningfully differentiated from the base OS if it is not fully from-zero
+- [ ] Is packaged as a distributable artifact (`.iso`, `.img`, or similar)
+
+Complexity/creativity multiplier model:
+
+- Minimal rebrand or theme changes can qualify but receive a low multiplier.
+- More original systems work (custom kernel behavior, drivers, shell/GUI, audio stack, tooling) increases multiplier.
+- Optional challenge tracks (for example, building your own desktop environment) can grant extra multiplier or prizes.
+
+Scope guidance for this repo:
+
+- UEFI services for early memory and bootstrapping are acceptable for milestone progress.
+- You can later replace UEFI-dependent services with your own memory manager and hardware abstractions to increase "from scratch" depth.
+- GRUB vs direct UEFI boot is an implementation choice; both can satisfy the boot requirement.
 
 Music/GUI goals:
 
@@ -139,6 +208,6 @@ Music/GUI goals:
 ## Notes
 
 - Network fetch commands are restricted in this execution environment, so references are included directly above.
-- Use this as a practical baseline and iterate in small milestones.
+Use this as a practical baseline and iterate in small milestones.
 
-
+Right now in noVNC, I see a standard shell with common linux commands when I type in help, also is says its using a ubuntu distribution
